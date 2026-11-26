@@ -22,6 +22,10 @@ in
 
     environment.systemPackages = [ pkgs.xdg-utils ];
 
+    # Activa el backend Wayland nativo en apps Electron (Vesktop, VSCode, etc.)
+    # necesario para que el screen sharing use el portal PipeWire en lugar de X11.
+    environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
     services.gnome.gnome-keyring.enable           = lib.mkIf cfg.gnomeKeyring true;
     security.pam.services.sddm.enableGnomeKeyring = lib.mkIf cfg.gnomeKeyring true;
   };
