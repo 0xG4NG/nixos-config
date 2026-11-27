@@ -17,7 +17,17 @@ in
   config = lib.mkIf cfg.enable {
     xdg.portal = {
       enable       = true;
-      extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+      extraPortals = [ pkgs.xdg-desktop-portal-gtk pkgs.kdePackages.xdg-desktop-portal-kde ];
+      config = {
+        # En sesión KDE, el portal KDE gestiona todo (incluido ScreenCast/screen share).
+        # xdg-desktop-portal-kde viene incluido automáticamente por services.desktopManager.plasma6.
+        KDE = {
+          default = [ "kde" ];
+        };
+        common = {
+          default = [ "gtk" ];
+        };
+      };
     };
 
     environment.systemPackages = [ pkgs.xdg-utils ];

@@ -29,7 +29,10 @@
     "ttf-mscorefonts-installer"
     "vesktop"
     "vscode"
+    "widevine-cdm"
   ];
+
+  nixpkgs.config.chromium.enableWideVine = true;
 
   misc.audio.enable        = true;
   misc.bluetooth.enable    = true;
@@ -83,6 +86,7 @@
     obsidian
     vesktop
     unzip
+    chromium
   ];
 
   programs.steam.enable   = true;
