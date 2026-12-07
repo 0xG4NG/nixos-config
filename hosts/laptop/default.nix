@@ -29,10 +29,8 @@
     "ttf-mscorefonts-installer"
     "vesktop"
     "vscode"
-    "widevine-cdm"
+    "google-chrome"
   ];
-
-  nixpkgs.config.chromium.enableWideVine = true;
 
   misc.audio.enable        = true;
   misc.bluetooth.enable    = true;
@@ -86,7 +84,7 @@
     obsidian
     vesktop
     unzip
-    chromium
+    google-chrome
   ];
 
   programs.steam.enable   = true;
@@ -102,6 +100,15 @@
   ];
 
   virtualisation.podman.enable = true;
+
+  # --- Wireshark ---
+  # Crea el grupo "wireshark" y da a dumpcap las capabilities necesarias
+  # para capturar sin root.
+  programs.wireshark = {
+    enable  = true;
+    package = pkgs.wireshark;   # GUI (Qt); el default es wireshark-cli
+  };
+  users.users.g4ng.extraGroups = [ "wireshark" ];
 
   # --- Home Manager ---
   home-manager = {
