@@ -19,6 +19,7 @@
   misc.allowUnfreeNames = [
     "claude-code"
     "corefonts"
+    "nvidia-kernel-modules"
     "nvidia-settings"
     "nvidia-x11"
     "obsidian"
@@ -47,7 +48,7 @@
 
   hardware.nvidia = {
     package = config.boot.kernelPackages.nvidiaPackages.stable;
-    open = true;                       # RTX 3060 (Ampere) → driver abierto, recomendado
+    open = false;                      # driver propietario (cerrado); el abierto daba problemas gráficos en juegos
     modesetting.enable = true;
     nvidiaSettings = true;
     powerManagement.enable = true;
