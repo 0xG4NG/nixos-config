@@ -1,12 +1,21 @@
 # Gestión de NixOS con nh + just
 # Uso: just <tarea>
 
+# Logs de switch/deploy: un .log por ejecución + una fila en Historial.md (carpeta padre).
+# Cambiable con NIXOS_LOG_DIR=/otra/ruta just switch
+hostname := `hostname`
+logdir   := env_var_or_default("NIXOS_LOG_DIR", env_var("HOME") + "/Documentos/Vaul-Obsidian/NixOS/logs")
+
 default:
     @just --list
 
-# Aplicar configuración del host actual
+# Aplicar configuración del host actual (con log)
 switch:
-    nh os switch .
+    @just _run switch {{hostname}} nh os switch .
+
+# Construir sin activar (sin sudo)
+build:
+    nh os build .
 
 # Preview de cambios sin aplicar
 dry-run:
@@ -17,13 +26,43 @@ dry-run:
 install host target:
     nixos-anywhere --flake .#{{host}} {{target}}
 
-# Aplicar configuración en un host remoto ya instalado (requiere SSH)
-# Uso: just deploy servidor g4ng@192.168.1.x
+# Aplicar configuración en un host remoto ya instalado (requiere SSH, con log)
+# Uso: just deploy router 192.168.1.100
 deploy host target=host:
-    nixos-rebuild switch --flake .#{{host}} \
-        --target-host g4ng@{{target}} \
-        --use-remote-sudo \
-        --ask-sudo-password
+    @just _run deploy {{host}} nixos-rebuild switch --flake .#{{host}} --target-host g4ng@{{target}} --sudo --ask-sudo-password
+
+# Activar en remoto SIN hacerlo permanente: si se pierde el acceso, reiniciar vuelve a la generación anterior
+# Uso: just deploy-test router 192.168.1.100
+deploy-test host target=host:
+    @just _run deploy-test {{host}} nixos-rebuild test --flake .#{{host}} --target-host g4ng@{{target}} --sudo --ask-sudo-password
+
+# Interno: ejecuta un comando guardando la salida en logdir y añadiendo una fila a Historial.md
+[private]
+_run kind host +cmd:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    dir="{{logdir}}"
+    mkdir -p "$dir"
+    commit=$(git rev-parse --short HEAD)
+    dirty=""
+    [ -n "$(git status --porcelain)" ] && dirty=" (+cambios sin commit)"
+    file="$dir/$(date +%F_%H%M%S)-$$_{{kind}}_{{host}}_${commit}.log"
+    {
+      echo "# {{kind}} · {{host}} · commit ${commit}${dirty} · $(date -Is)"
+      echo "\$ {{cmd}}"
+      echo
+    } > "$file"
+    {{cmd}} 2>&1 | tee -a "$file"
+    rc=${PIPESTATUS[0]}
+    echo "# exit code: $rc" >> "$file"
+    hist="$(dirname "$dir")/Historial.md"
+    if [ ! -f "$hist" ]; then
+      printf '# Historial de despliegues\n\nGenerado por `just switch` / `just deploy`. Logs en `logs/`.\n\n| Fecha | Acción | Host | Commit | Estado | Log |\n|---|---|---|---|---|---|\n' > "$hist"
+    fi
+    estado=$([ "$rc" -eq 0 ] && echo "✅" || echo "❌ ($rc)")
+    echo "| $(date '+%F %H:%M') | {{kind}} | {{host}} | \`${commit}\`${dirty} | ${estado} | [log](logs/$(basename "$file")) |" >> "$hist"
+    echo "Log: $file"
+    exit "$rc"
 
 # Formatear código Nix (requiere: nix develop)
 fmt:
@@ -37,7 +76,7 @@ clean:
 
 # Ver diferencias entre la generación actual y la nueva (sin aplicar)
 diff:
-    nh os build . && nvd diff /run/current-system result
+    nh os build . && nix run nixpkgs#nvd -- diff /run/current-system result
 
 # Editar (o crear) un secreto cifrado con sops
 # Uso: just secret toledo     -> edita secrets/toledo.yaml

@@ -170,6 +170,7 @@
     nixos-anywhere
     inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
     btop-rocm
+    htop
     unzip
     ffmpeg
 
