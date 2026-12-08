@@ -57,6 +57,15 @@
       size = 24;
     };
 
+    # Iconos de GTK y Qt (antes en gtk.iconTheme de dots/desktop.nix).
+    icons = {
+      enable  = true;
+      package = pkgs.papirus-icon-theme;
+      dark    = "Papirus-Dark";
+      light   = "Papirus-Light";
+    };
+
+    # Qt y GTK los tematiza stylix (colores, fuente e iconos de arriba).
     targets.qt.enable = true;
     # El target de kmscon usa services.kmscon.{extraConfig,fonts}, eliminadas en
     # nixpkgs actual. No usamos kmscon, así que lo desactivamos.

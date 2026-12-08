@@ -1,15 +1,9 @@
-{ config, pkgs, osConfig, ... }:
+{ config, pkgs, lib, osConfig, ... }:
 
-{
-  xdg.configFile."niri/config.kdl".text = ''
-    environment {
-        MOZ_ENABLE_WAYLAND "1"
-        MOZ_DBUS_REMOTE "1"
-        MOZ_GTK_TITLEBAR_DECORATION "client"
-        LANG "C.UTF-8"
-        NO_AT_BRIDGE "1"
-    }
-
+let
+  c = config.lib.stylix.colors.withHashtag;
+  # Monitores 4K de toledo; en el laptop niri detecta la pantalla solo.
+  toledoOutputs = ''
     output "DP-1" {
         mode "3840x2160@143.999"
         scale 1.5
@@ -21,7 +15,26 @@
         scale 1.5
         position x=2560 y=0
     }
+  '';
+in
+{
+  # Noctalia: barra, notificaciones, lanzador y fondo. Colores, fuente y fondo
+  # los pone stylix (stylix.targets.noctalia, automático).
+  programs.noctalia = {
+    enable         = true;
+    systemd.enable = true; # arranca con la sesión gráfica de niri
+  };
 
+  xdg.configFile."niri/config.kdl".text = ''
+    environment {
+        MOZ_ENABLE_WAYLAND "1"
+        MOZ_DBUS_REMOTE "1"
+        MOZ_GTK_TITLEBAR_DECORATION "client"
+        LANG "C.UTF-8"
+        NO_AT_BRIDGE "1"
+    }
+
+    ${lib.optionalString (osConfig.networking.hostName == "toledo") toledoOutputs}
     input {
         keyboard {
             xkb {
@@ -36,9 +49,8 @@
 
     prefer-no-csd
     screenshot-path "~/screenshots/Screenshot-%Y-%m-%d-%H-%M-%S.png"
-    spawn-at-startup "${pkgs.swaybg}/bin/swaybg" "-i" "${config.stylix.image}"
     spawn-sh-at-startup "wl-paste --watch cliphist store"
-    spawn-at-startup "${pkgs.waybar}/bin/waybar"
+    spawn-at-startup "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1"
 
     layout {
         gaps 32
@@ -54,8 +66,8 @@
         }
         border {
             width 2
-            active-color "#CBA6F7"
-            inactive-color "#373737"
+            active-color "${c.base0E}"
+            inactive-color "${c.base02}"
         }
     }
 

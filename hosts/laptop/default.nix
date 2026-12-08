@@ -6,6 +6,7 @@
     ./hardware.nix
     ../../users/g4ng
     ../../modules/theming/stylix
+    ../../modules/programs/desktop/greetd
   ];
 
   age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
@@ -66,21 +67,19 @@
   # --- Batería ---
   services.power-profiles-daemon.enable = true;
 
-  # --- Escritorio ---
-  services.displayManager.sddm = {
-    enable = true;
-    wayland.enable = true;
+  # --- Escritorio: niri + Noctalia, login con greetd (tuigreet) ---
+  programs.niri.enable = true;
+  programs.noctalia = {
+    enable                     = true;
+    recommendedServices.enable = true; # NetworkManager, bluetooth, upower, power-profiles
   };
-  services.desktopManager.plasma6.enable = true;
 
   # --- Paquetes ---
   environment.systemPackages = with pkgs; [
     claude-code
     opencode
     btop
-    papirus-icon-theme
     xwayland-satellite
-    mako
     kdePackages.polkit-kde-agent-1
     ffmpeg
     obsidian

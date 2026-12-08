@@ -24,6 +24,10 @@ in
         KDE = {
           default = [ "kde" ];
         };
+        # En niri, ScreenCast/Screenshot van por el portal gnome (lo añade programs.niri).
+        niri = {
+          default = [ "gnome" "gtk" ];
+        };
         common = {
           default = [ "gtk" ];
         };

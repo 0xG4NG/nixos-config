@@ -147,6 +147,7 @@
   # --- Programas del sistema ---
   programs.firefox.enable = true;
   programs.niri.enable    = true;
+  programs.noctalia.enable = true; # shell de niri (barra, notificaciones, fondo)
 
   programs.nix-ld.enable    = true;
   programs.nix-ld.libraries = with pkgs; [
