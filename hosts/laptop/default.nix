@@ -73,6 +73,15 @@
   };
   services.desktopManager.plasma6.enable = true;
 
+  # Tema oscuro por defecto en Plasma (Breeze Dark)
+  environment.etc."xdg/kdeglobals".text = ''
+    [General]
+    ColorScheme=BreezeDark
+
+    [KDE]
+    LookAndFeelPackage=org.kde.breezedark.desktop
+  '';
+
   # --- Paquetes ---
   environment.systemPackages = with pkgs; [
     claude-code
