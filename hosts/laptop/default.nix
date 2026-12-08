@@ -76,6 +76,7 @@
   # --- Paquetes ---
   environment.systemPackages = with pkgs; [
     claude-code
+    opencode
     btop
     papirus-icon-theme
     xwayland-satellite
