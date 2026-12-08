@@ -2,6 +2,10 @@
 
 let
   c = config.lib.stylix.colors.withHashtag;
+  # Teclas de navegación: flechas en el laptop, J/K/L/Ñ en toledo (TBK Mini).
+  nav = if osConfig.networking.hostName == "laptop"
+    then { left = "Left"; right = "Right";  up = "Up"; down = "Down"; }
+    else { left = "J";    right = "ntilde"; up = "K";  down = "L"; };
   # Monitores 4K de toledo; en el laptop niri detecta la pantalla solo.
   toledoOutputs = ''
     output "DP-1" {
@@ -139,20 +143,20 @@ in
         Mod+S { screenshot-screen show-pointer=false; }
         Mod+Shift+S { screenshot show-pointer=false; }
 
-        // --- Navegación (J=izq, K=arriba, L=abajo, ;=der) ---
-        // J/; = columnas, K/L = workspaces
-        Mod+J { focus-column-left; }
-        Mod+ntilde { focus-column-right; }
-        Mod+L { focus-workspace-down; }
-        Mod+K { focus-workspace-up; }
-        Mod+Shift+J { move-column-left; }
-        Mod+Shift+ntilde { move-column-right; }
-        Mod+Shift+L { move-column-to-workspace-down; }
-        Mod+Shift+K { move-column-to-workspace-up; }
-        Mod+Ctrl+J { focus-monitor-left; }
-        Mod+Ctrl+ntilde { focus-monitor-right; }
-        Mod+Ctrl+Shift+J { move-column-to-monitor-left; }
-        Mod+Ctrl+Shift+ntilde { move-column-to-monitor-right; }
+        // --- Navegación: flechas en laptop; J/K/L/Ñ en toledo (TBK Mini) ---
+        // izquierda/derecha = columnas, arriba/abajo = workspaces
+        Mod+${nav.left} { focus-column-left; }
+        Mod+${nav.right} { focus-column-right; }
+        Mod+${nav.down} { focus-workspace-down; }
+        Mod+${nav.up} { focus-workspace-up; }
+        Mod+Shift+${nav.left} { move-column-left; }
+        Mod+Shift+${nav.right} { move-column-right; }
+        Mod+Shift+${nav.down} { move-column-to-workspace-down; }
+        Mod+Shift+${nav.up} { move-column-to-workspace-up; }
+        Mod+Ctrl+${nav.left} { focus-monitor-left; }
+        Mod+Ctrl+${nav.right} { focus-monitor-right; }
+        Mod+Ctrl+Shift+${nav.left} { move-column-to-monitor-left; }
+        Mod+Ctrl+Shift+${nav.right} { move-column-to-monitor-right; }
 
         // --- Acceso directo a workspace (números en L1: MO(1) + fila superior) ---
         Mod+1 { focus-workspace 1; }
