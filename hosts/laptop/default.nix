@@ -90,6 +90,7 @@
     kdePackages.dolphin
     kdePackages.kio-extras
     kdePackages.ffmpegthumbs
+    kdePackages.ark # comprimir/extraer desde el menú contextual de Dolphin
   ];
 
   programs.steam.enable   = true;
