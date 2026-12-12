@@ -86,6 +86,10 @@
     vesktop
     unzip
     google-chrome
+    # Gestor de archivos (niri no trae ninguno)
+    kdePackages.dolphin
+    kdePackages.kio-extras
+    kdePackages.ffmpegthumbs
   ];
 
   programs.steam.enable   = true;
