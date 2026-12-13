@@ -67,6 +67,9 @@
   # --- Batería ---
   services.power-profiles-daemon.enable = true;
 
+  # --- Discos extraíbles (Dolphin/Solid los lista y monta vía udisks2) ---
+  services.udisks2.enable = true;
+
   # --- Escritorio: niri + Noctalia, login con greetd (tuigreet) ---
   programs.niri.enable = true;
   programs.noctalia = {
