@@ -1,11 +1,11 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   imports = [
     ../../modules/system/audio
     ../../modules/system/boot
     ../../modules/system/bluetooth
-    ../../modules/system/desktop-base
+    ../../modules/system/desktop
     ../../modules/system/locale-es
     ../../modules/network
   ];
@@ -25,8 +25,6 @@
   };
 
   config = {
-    nixpkgs.overlays = [ inputs.nur.overlays.default ];
-
     age.identityPaths = [ "/etc/age/keys.txt" "/etc/ssh/ssh_host_ed25519_key" ];
 
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -63,7 +61,6 @@
       tree
       cmatrix
       cava
-      ghostty
     ];
   };
 }

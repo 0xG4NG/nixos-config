@@ -5,8 +5,6 @@
     ./disko.nix
     ./hardware.nix
     ../../users/g4ng
-    ../../modules/theming/stylix
-    ../../modules/programs/desktop/greetd
   ];
 
   age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
@@ -30,13 +28,12 @@
     "steam-unwrapped"
     "ttf-mscorefonts-installer"
     "vesktop"
-    "vscode"
     "google-chrome"
   ];
 
   misc.audio.enable        = true;
   misc.bluetooth.enable    = true;
-  misc.desktop-base.enable = true;
+  misc.desktop.enable      = true;
   misc.locale-es.enable    = true;
   misc.boot-systemd = {
     enable             = true;
@@ -67,37 +64,19 @@
   # --- Batería ---
   services.power-profiles-daemon.enable = true;
 
-  # --- Discos extraíbles (Dolphin/Solid los lista y monta vía udisks2) ---
-  services.udisks2.enable = true;
-
-  # --- Escritorio: niri + Noctalia, login con greetd (tuigreet) ---
-  programs.niri.enable = true;
-  programs.noctalia = {
-    enable                     = true;
-    recommendedServices.enable = true; # NetworkManager, bluetooth, upower, power-profiles
-  };
-
   # --- Paquetes ---
   environment.systemPackages = with pkgs; [
     claude-code
     opencode
     btop
-    xwayland-satellite
-    kdePackages.polkit-kde-agent-1
     ffmpeg
     obsidian
     vesktop
     unzip
     google-chrome
-    # Gestor de archivos (niri no trae ninguno)
-    kdePackages.dolphin
-    kdePackages.kio-extras
-    kdePackages.ffmpegthumbs
-    kdePackages.ark # comprimir/extraer desde el menú contextual de Dolphin
   ];
 
-  programs.steam.enable   = true;
-  programs.firefox.enable = true;
+  programs.steam.enable = true;
 
   programs.nix-ld.enable    = true;
   programs.nix-ld.libraries = with pkgs; [
@@ -124,10 +103,7 @@
     useGlobalPkgs       = true;
     useUserPackages     = true;
     backupFileExtension = "backup";
-    users.g4ng.imports  = [
-      ../../users/g4ng/dots/common.nix
-      ../../users/g4ng/dots/desktop.nix
-    ];
+    users.g4ng.imports  = [ ../../users/g4ng/dots/common.nix ];
   };
 
   system.stateVersion = "26.05";

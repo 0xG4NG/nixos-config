@@ -7,11 +7,10 @@
     settings.vim = {
       theme = {
         enable = true;
-        name = "base16";
-        style = "dark";
+        name = "catppuccin";
+        style = "mocha";
       };
 
-      # Stylix injects colors via base16 — no need to hardcode
       clipboard.registers = "unnamedplus";
       lineNumberMode = "number";
 

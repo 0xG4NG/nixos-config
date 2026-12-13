@@ -5,13 +5,10 @@
     ./hardware-configuration.nix
     ./disk.nix
     ../../users/g4ng
-    # nvf (neovim) está configurado con theme.name = "base16", así que necesita
-    # los colores base16 que provee stylix aunque el servidor sea headless.
-    ../../modules/theming/stylix
   ];
 
   # --- Módulos compartidos ---
-  # El servidor es headless: sin audio, sin bluetooth, sin desktop-base.
+  # El servidor es headless: sin audio, sin bluetooth, sin escritorio.
   misc.locale-es.enable = true;
   misc.boot-systemd = {
     enable  = true;

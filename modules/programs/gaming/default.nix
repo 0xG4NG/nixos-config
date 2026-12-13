@@ -12,10 +12,7 @@ in
     programs.steam = {
       enable                       = true;
       gamescopeSession.enable      = true;
-      platformOptimizations.enable = true;
     };
-
-    security.unprivilegedUsernsClone = true;
 
     programs.gamescope = {
       enable     = true;

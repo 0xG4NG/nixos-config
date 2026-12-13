@@ -1,7 +1,11 @@
-{ pkgs, config, ... }:
+{ pkgs, ... }:
 
 let
-  c = config.lib.stylix.colors.withHashtag;
+  # Paleta fija (antes venía de stylix).
+  c = {
+    base08 = "#F38BA8"; base09 = "#FAB387"; base0A = "#F9E2AF";
+    base0B = "#A6E3A1"; base0D = "#89B4FA"; base0E = "#CBA6F7";
+  };
 in
 {
   home.packages = [ pkgs.fastfetch ];

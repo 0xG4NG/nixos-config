@@ -12,11 +12,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    stylix = {
-      url = "github:danth/stylix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     nvf = {
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,20 +21,9 @@
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    nix-gaming = {
-      url = "github:fufexan/nix-gaming";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nur = {
-      url = "github:nix-community/NUR";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
   };
 
-  outputs = inputs@{ self, nixpkgs, home-manager, disko, stylix, nvf, agenix, nur, ... }:
+  outputs = inputs@{ self, nixpkgs, home-manager, disko, nvf, agenix, ... }:
     let
       lib    = nixpkgs.lib;
       system = "x86_64-linux";
@@ -51,15 +35,12 @@
           specialArgs = { inherit inputs; hostName = host; };
           modules = [
             disko.nixosModules.disko
-            stylix.nixosModules.stylix
             home-manager.nixosModules.home-manager
             agenix.nixosModules.default
-            inputs.nix-gaming.nixosModules.platformOptimizations
-            inputs.nix-gaming.nixosModules.pipewireLowLatency
             ./modules/hardware/keyboard/tbk-mini
             {
               home-manager.sharedModules = [
-                nvf.homeManagerModules.default
+                nvf.homeModules.default
               ];
               home-manager.extraSpecialArgs = { inherit inputs; };
             }

@@ -29,15 +29,12 @@ Basta con crear `hosts/<nombre>/default.nix` para que exista `.#<nombre>`. Ver [
 Cada host se construye con `nixpkgs.lib.nixosSystem` y la siguiente lista de módulos, en este orden:
 
 1. `disko.nixosModules.disko`
-2. `stylix.nixosModules.stylix`
-3. `home-manager.nixosModules.home-manager`
-4. `agenix.nixosModules.default`
-5. `nix-gaming.nixosModules.platformOptimizations` (añade `programs.steam.platformOptimizations`)
-6. `nix-gaming.nixosModules.pipewireLowLatency` (añade `services.pipewire.lowLatency`)
-7. `./modules/hardware/keyboard/tbk-mini` (siempre importado; se activa con `hardware.tbk-mini.enable`)
-8. Ajustes globales de home-manager: `sharedModules = [ nvf.homeManagerModules.default ]` y `extraSpecialArgs = { inherit inputs; }`
-9. `./hosts/_common`
-10. `./hosts/<host>`
+2. `home-manager.nixosModules.home-manager`
+3. `agenix.nixosModules.default`
+4. `./modules/hardware/keyboard/tbk-mini` (siempre importado; se activa con `hardware.tbk-mini.enable`)
+5. Ajustes globales de home-manager: `sharedModules = [ nvf.homeModules.default ]` y `extraSpecialArgs = { inherit inputs; }`
+6. `./hosts/_common`
+7. `./hosts/<host>`
 
 `specialArgs` inyecta `inputs` y `hostName` en todos los módulos NixOS. `hostName` es el nombre de la carpeta y lo consume [`modules/network`](../modules/network/default.nix) para elegir el perfil de red y fijar `networking.hostName`.
 
@@ -45,24 +42,23 @@ Cada host se construye con `nixpkgs.lib.nixosSystem` y la siguiente lista de mó
 
 ```
 flake.nix (mkHost)
- └── hosts/_common            ← todo host: nix, gc, overlays NUR, paquetes CLI base, red
+ └── hosts/_common            ← todo host: nix, gc, paquetes CLI base, red
       │   └── modules/system/* , modules/network   (importados, pero opt-in salvo red)
       └── hosts/<host>        ← hardware, disco, qué módulos activa, paquetes propios
            ├── users/g4ng     ← usuario del sistema + contraseña (agenix)
            ├── modules/...    ← módulos NixOS que el host importa
            └── home-manager.users.g4ng.imports
-                ├── users/g4ng/dots/common.nix   ← CLI: zsh, nvf, git, ssh, fastfetch…
-                └── users/g4ng/dots/desktop.nix  ← GUI: niri, waybar, ghostty, rofi, firefox…
+                └── users/g4ng/dots/common.nix   ← solo CLI: zsh, nvf, git, ssh, fastfetch…
 ```
 
 ### `hosts/_common`
 
 Se aplica a todos los hosts:
 
-- Importa `modules/system/{audio,boot,bluetooth,desktop-base,locale-es}` (todos desactivados por defecto) y `modules/network` (siempre activo).
-- Habilita `nix-command` + `flakes`, GC semanal (`--delete-older-than 14d`), overlay de NUR.
+- Importa `modules/system/{audio,boot,bluetooth,desktop,locale-es}` (todos desactivados por defecto) y `modules/network` (siempre activo).
+- Habilita `nix-command` + `flakes` y GC semanal (`--delete-older-than 14d`).
 - `age.identityPaths = [ "/etc/age/keys.txt" "/etc/ssh/ssh_host_ed25519_key" ]`.
-- Activa zsh a nivel de sistema, `EDITOR`/`VISUAL = nvim` y un set de paquetes CLI (`git`, `gh`, `just`, `nh`, `ripgrep`, `jq`, `rsync`, `tree`, `fastfetch`, `cava`, `cmatrix`, `ghostty`, `neovim`, `wget`).
+- Activa zsh a nivel de sistema, `EDITOR`/`VISUAL = nvim` y un set de paquetes CLI (`git`, `gh`, `just`, `nh`, `ripgrep`, `jq`, `rsync`, `tree`, `fastfetch`, `cava`, `cmatrix`, `neovim`, `wget`).
 - Define dos opciones propias para controlar paquetes no libres e inseguros por host:
 
 | Opción | Tipo | Efecto |
@@ -87,7 +83,8 @@ Perfiles home-manager:
 | Fichero | Contenido | Usado por |
 |---------|-----------|-----------|
 | `dots/common.nix` | `git.nix`, `ssh.nix`, zsh + starship, nvf, fastfetch, cava, cmatrix | todos |
-| `dots/desktop.nix` | ghostty, niri, waybar, swaync, rofi, cosmic, firefox, vscode, mpv, imv, Qt/Kvantum, iconos Papirus, handler `lycheeslicer://` | `toledo`, `laptop` |
+
+Home-manager no configura ninguna app gráfica: se configuran desde su propia interfaz.
 
 Todos los hosts usan `useGlobalPkgs = true` (home-manager comparte el `pkgs` del sistema, con sus overlays y la política de unfree), `useUserPackages = true` y `backupFileExtension = "backup"`.
 
@@ -97,8 +94,8 @@ Hay dos familias y **no son intercambiables**: un módulo home-manager importado
 
 | Familia | Dónde se importa | Ejemplos |
 |---------|------------------|----------|
-| **NixOS** | `hosts/*/default.nix` o `hosts/_common` | `modules/system/*`, `modules/services/*`, `modules/programs/gaming`, `…/desktop/{kde,sddm,bitwarden,file-manager,orca-slicer}`, `…/media/davinci-resolve`, `…/keyboard/*`, `modules/theming/stylix` |
-| **home-manager** | `users/g4ng/dots/*.nix` | `modules/programs/cli/*`, `…/desktop/{ghostty,niri,waybar,swaync,rofi,cosmic,vscode}`, `…/browser/firefox`, `…/media/{mpv,imv}`, `modules/theming/qt` |
+| **NixOS** | `hosts/*/default.nix` o `hosts/_common` | `modules/system/*`, `modules/programs/gaming`, `modules/programs/keyboard/*` |
+| **home-manager** | `users/g4ng/dots/common.nix` | `modules/programs/cli/*` |
 
 La tabla completa con opciones está en [modules.md](modules.md).
 
@@ -124,11 +121,11 @@ in {
 
 Convenciones:
 
-- El espacio de nombres es `misc.*` para módulos propios. Excepciones: `hardware.qmk`, `hardware.tbk-mini` y `services.enshrouded`, que imitan la nomenclatura de NixOS.
-- Importar un módulo no debería cambiar nada; activarlo sí. Algunos módulos antiguos **no** siguen el patrón y se activan solo con importarlos: `sddm`, `bitwarden`, `davinci-resolve`, `stylix`, y los módulos home-manager `niri`, `waybar`, `cosmic`, `firefox`, `vscode`, `mpv`, `imv`, `qt`, `zsh`, `nvf`, `fastfetch`, `cava`, `cmatrix`.
+- El espacio de nombres es `misc.*` para módulos propios. Excepciones: `hardware.qmk` y `hardware.tbk-mini`, que imitan la nomenclatura de NixOS.
+- Importar un módulo NixOS no debería cambiar nada; activarlo sí. Los módulos home-manager de CLI se aplican con solo importarlos.
 - Paquetes sueltos sin configuración van directamente en `environment.systemPackages` del host. Si un paquete necesita wrapper, variables o firewall, se le crea módulo propio.
-- Los módulos home-manager pueden leer la configuración del sistema vía `osConfig` (p. ej. `niri` toma el layout XKB de `osConfig.services.xserver.xkb`, `ssh.nix` lee la ruta de un secreto agenix).
-- Los colores salen de Stylix (`config.lib.stylix.colors.withHashtag`) en vez de estar hardcodeados (cava, fastfetch, rofi, waybar). La única excepción relevante son los bordes de niri.
+- **No declarar apariencia ni ajustes de apps gráficas**: eso se hace desde KDE y desde cada app.
+- Los módulos home-manager pueden leer la configuración del sistema vía `osConfig` (p. ej. `ssh.nix` lee la ruta de un secreto agenix).
 
 ## 4. Red
 
@@ -144,8 +141,6 @@ Comunes: gateway `192.168.1.1`, DNS de Google (`8.8.8.8`, `8.8.4.4`), firewall a
 
 > Todo host nuevo **necesita** una entrada en `profiles`; si no, la evaluación falla con `attribute '<host>' missing`.
 
-## 5. Theming
+## 5. Apariencia
 
-- [`modules/theming/stylix`](../modules/theming/stylix/default.nix) (NixOS): esquema base16 propio (fondos grises neutros `#1d1d1d…` + acentos Catppuccin Mocha), polaridad oscura, fuentes Iosevka Nerd Font (terminal 16, apps/desktop 12), cursor Bibata-Modern-Classic 24, wallpaper `wallhaven-qrgvll.png`. `autoEnable = true` propaga el tema a todos los targets compatibles de NixOS y home-manager. Se importa también en `router` porque nvf usa `theme.name = "base16"` y necesita los colores.
-- [`modules/theming/qt`](../modules/theming/qt/default.nix) (home-manager): fuerza Kvantum con el tema `KvGnomeDark` para apps Qt.
-- Iconos Papirus-Dark (GTK y rofi).
+No se declara ningún tema. Tema, colores, fuentes, cursor, iconos y fondo se eligen en los Ajustes del sistema de KDE y se guardan en `~/.config`, fuera de Nix. Solo los módulos de CLI llevan una paleta fija: Catppuccin Mocha en nvf, fastfetch y cava.

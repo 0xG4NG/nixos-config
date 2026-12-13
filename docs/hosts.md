@@ -12,7 +12,7 @@ Cada host vive en `hosts/<nombre>/` y se compone de:
 
 ## toledo
 
-Escritorio principal. AMD Ryzen 9 7950X, Radeon RX 9070 XT (RDNA 4), dos monitores 4K@144 Hz (`DP-1`, `DP-2`, escala 1.5).
+Sobremesa. AMD Ryzen 9 7950X, Radeon RX 9070 XT (RDNA 4), dos monitores 4K@144 Hz. La escala y la disposición de los monitores se configuran desde KDE.
 
 ### Disco
 
@@ -24,33 +24,24 @@ NetworkManager con perfil estático `static-eth` → `192.168.1.101/24`.
 
 ### Escritorio
 
-- **Niri** (`programs.niri.enable`) como compositor principal, con waybar, swaync, rofi y ghostty (vía home-manager).
-- **KDE Plasma 6** como sesión alternativa (`misc.kde.enable`), seleccionable desde **SDDM** (tema `sddm-astronaut`, SDDM en X11).
-- Xserver con `amdgpu`, `amdgpu` en initrd, gobernador `schedutil`.
-- Thunar + gvfs (`misc.file-manager`), Flatpak, Bitwarden con autenticación sudo vía agente SSH.
+- KDE Plasma 6 + SDDM + Flatpak (`misc.desktop`).
+- `amdgpu` en initrd y como driver, gobernador `schedutil`.
 
 ### Módulos activados
 
 | Área | Módulos |
 |------|---------|
-| Sistema | `misc.audio`, `misc.bluetooth`, `misc.desktop-base`, `misc.locale-es`, `misc.boot-systemd` (10 generaciones, timeout 15 s) |
-| Gaming | `misc.gaming` (Steam + Gamescope + GameMode), `misc.heroic`, `misc.ddo` (Dragon's Dogma Online vía Wine), caché `nix-gaming.cachix.org`, `mo2installer` |
-| Media | DaVinci Resolve (con workarounds RDNA 4), OBS, darktable |
-| Streaming | `misc.sunshine` (Moonlight, firewall abierto) |
-| Virtualización | `misc.virtualisation` (podman, libvirtd + swtpm, virt-manager), distrobox |
-| Hardware | `misc.ddcutil` (brillo del monitor por DDC/CI), `hardware.qmk` (udev para el TBK Mini `a8f8:1828`), `hardware.tbk-mini` (firmware + `tbk-mini-flash`), `misc.vial` |
-| Privacidad | `misc.tor-browser` (Tor Browser + daemon tor SOCKS5 en `127.0.0.1:9050`) |
-| 3D | `misc.orca-slicer` (wrapper X11), LycheeSlicer, FreeCAD |
-| Sync | `misc.syncthing` en rol `client`: carpeta `~/Documents` ↔ dispositivo `proxmox` |
+| Sistema | `misc.audio`, `misc.bluetooth`, `misc.desktop`, `misc.locale-es`, `misc.boot-systemd` (10 generaciones, timeout 15 s) |
+| Gaming | `misc.gaming` (Steam + Gamescope + GameMode) |
+| Teclado | `hardware.qmk` (udev para el TBK Mini `a8f8:1828`), `hardware.tbk-mini` (firmware + `tbk-mini-flash`), `misc.vial` |
 
-Otros: `programs.nix-ld` con libs básicas (para binarios no Nix), OpenSSH sin contraseña y sin abrir firewall, `electron-39.8.10` permitido como paquete inseguro.
+Otros: podman (para distrobox), `programs.nix-ld`, OpenSSH sin contraseña y sin abrir firewall.
 
-Paquetes sueltos: `nixos-anywhere`, `agenix`, `btop-rocm`, `obsidian`, `vesktop`, `chromium`, `freecad`, `claude-code`, `ilspycmd`, `ffmpeg`, `unzip`…
+Paquetes sueltos: `nixos-anywhere`, `agenix`, `btop-rocm`, `htop`, `obsidian`, `vesktop`, `chromium`, `darktable`, `obs-studio`, `freecad`, `claude-code`, `distrobox`, `ilspycmd`, `ffmpeg`, `unzip`. El resto, por Flatpak/Discover.
 
 ### Secretos
 
 - `g4ng_password` (vía `users/g4ng`).
-- Declara `git_email` y un activation script que genera `/run/secrets/gitconfig`, pero ese secreto ya no existe en el repo (ver [known-issues](known-issues.md)).
 
 `stateVersion = "25.11"`.
 
@@ -80,15 +71,15 @@ Portátil con Intel UHD (`PCI:0:2:0`) + NVIDIA RTX 3060 (`PCI:1:0:0`).
 
 ### Gráficos
 
-Driver NVIDIA estable **abierto** (Ampere), modesetting, PRIME **offload** (`nvidia-offload <app>` para usar la dGPU) y `powerManagement.finegrained` para apagar la 3060 cuando no se usa. `power-profiles-daemon` para la batería.
+Driver NVIDIA estable **propietario** (`open = false`), modesetting, PRIME **offload** (`nvidia-offload <app>` para usar la dGPU) y `powerManagement.finegrained` para apagar la 3060 cuando no se usa. `power-profiles-daemon` para la batería.
 
 ### Escritorio
 
-SDDM (Wayland) + KDE Plasma 6 configurados directamente en el host (no usa `misc.kde` ni el módulo `sddm`). Home-manager carga también el perfil `desktop.nix` (niri, waybar…), aunque el host no habilita `programs.niri`.
+KDE Plasma 6 + SDDM + Flatpak (`misc.desktop`). Dolphin, Ark y udisks2 vienen con Plasma.
 
 ### Módulos y extras
 
-`misc.audio`, `misc.bluetooth`, `misc.desktop-base`, `misc.locale-es`, `misc.boot-systemd`. Steam, Firefox, podman y `nix-ld` activados directamente.
+`misc.audio`, `misc.bluetooth`, `misc.desktop`, `misc.locale-es`, `misc.boot-systemd`. Steam, Wireshark, podman y `nix-ld` activados directamente. Paquetes: `obsidian`, `vesktop`, `google-chrome`, `claude-code`, `opencode`, `btop`, `ffmpeg`, `unzip`.
 
 ### Secretos
 
@@ -109,7 +100,7 @@ Nodo headless del homelab (antes `xeon`/`servidor`). Estado WIP.
 - Red estática en `eno1` → `192.168.1.100/24` sin NetworkManager.
 - OpenSSH con `PasswordAuthentication = false`, `PermitRootLogin = "prohibit-password"` y puerto 22 abierto.
 - Solo `misc.locale-es` y `misc.boot-systemd` (timeout 3 s). Sin audio, bluetooth ni escritorio.
-- Home-manager solo con `dots/common.nix`. Importa Stylix porque nvf necesita los colores base16.
+- Home-manager solo con `dots/common.nix`.
 
 `stateVersion = "25.11"`.
 
@@ -126,7 +117,6 @@ Nodo headless del homelab (antes `xeon`/`servidor`). Estado WIP.
        ./hardware-configuration.nix
        ./disk.nix
        ../../users/g4ng
-       ../../modules/theming/stylix   # necesario si usas nvf (dots/common.nix)
      ];
 
      misc.locale-es.enable = true;
