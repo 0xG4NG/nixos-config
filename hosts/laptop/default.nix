@@ -29,6 +29,7 @@
     "ttf-mscorefonts-installer"
     "vesktop"
     "google-chrome"
+    "vscode"
   ];
 
   misc.audio.enable        = true;
@@ -74,6 +75,10 @@
     vesktop
     unzip
     google-chrome
+    vscode
+    # Kvantum (tema en Kvantum Manager; aplicar en Ajustes → Estilo de aplicación)
+    kdePackages.qtstyleplugin-kvantum
+    libsForQt5.qtstyleplugin-kvantum
   ];
 
   programs.steam.enable = true;
