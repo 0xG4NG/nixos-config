@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de infra 0xG4NG</title>
+<meta name="claude:search" content="Mapa isométrico interactivo, estilo videojuego, de una infraestructura de homelab gestionada con NixOS. Cada sitio es una isla y cada máquina un edificio con su IP, servicios, puertos abiertos, módulos y secretos; al pulsar un nodo se abre su ficha. Incluye nodos planificados, enlaces animados y buscador, parecido a un mapa de SimCity o un diagrama de red.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#cfeaf2,#08202e);--sea:light-dark(#a6d8ea,#0b2b3e);--wave:light-dark(#eaf8fd,#1c4a66);
+--grass:light-dark(#9fd27a,#3e7a4b);--grass2:light-dark(#86bf62,#356b40);--earth:light-dark(#b48a5c,#5a4030);--earth2:light-dark(#987149,#46321f);--cloud:light-dark(#ffffff,#c9dbe6);
+--nix:light-dark(#4f74c2,#7ebae4);--ext:light-dark(#8d929b,#97a0aa);--plan:light-dark(#d98200,#ffc24a);--cable:light-dark(#1d3b4f,#cfe8f5);--sync:light-dark(#1f9467,#5fe0a6);
+--ink:light-dark(#0d2230,#e6f3f9);--mute:light-dark(#3d5869,#9bb8c8);--panel:light-dark(#ffffff,#0f2a3a);--line:light-dark(#bcd6e0,#24495f);--bad:light-dark(#c2341c,#ff7a63);--sel:light-dark(#c98500,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Silkscreen,"IBM Plex Mono",monospace;font-weight:400;line-height:1.05;margin:0}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}code{overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px;padding:14px clamp(16px,3vw,28px) 12px;border-bottom:2px solid var(--line);background:var(--panel)}
+.hud h1{font-size:clamp(26px,4vw,40px)}
+.hud p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-inline-start:auto}
+.stat b{display:block;font:700 26px/1 Silkscreen,monospace}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.bad b{color:var(--bad)}.stat.plan b{color:var(--plan)}
+</style>
+<header class="hud">
+  <div>
+    <h1>0xG4NG · infra</h1>
+    <p>Mapa de <a id="repolink" href="https://github.com/0xG4NG/nixos-config" style="color:inherit">nixos-config</a>: cada isla es un sitio y cada edificio una máquina.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<style>
+.world{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:560px}
+.stage{position:relative;overflow:hidden;background:var(--sea);touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#map.drag{cursor:grabbing}#map.hot{cursor:pointer}
+.tools{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.tools>*{pointer-events:auto}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-size:15px}
+.btn[aria-pressed=true]{border-color:var(--sel);box-shadow:inset 0 -3px 0 var(--sel)}
+.btn.icon{padding:0;font:700 20px/1 Silkscreen,monospace}
+.search{min-height:44px;width:min(240px,100%);padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--panel) 80%,transparent);padding:4px 10px;border-radius:8px}
+@media(max-width:900px){html,body{height:auto}.world{grid-template-columns:1fr;grid-template-rows:62vh auto}.hint{display:none}}
+</style>
+<main class="world">
+  <div class="stage" id="stage">
+    <canvas id="map" aria-label="Mapa isométrico de la infraestructura; usa la lista de nodos del panel para navegar con teclado"></canvas>
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Buscar: ip, servicio, host…" aria-label="Buscar nodos">
+      <span id="sitebtns" style="display:contents"></span>
+      <button class="btn" id="tplan" aria-pressed="true">Planificado</button>
+    </div>
+    <div class="zoom">
+      <button class="btn icon" id="zin" aria-label="Acercar">+</button>
+      <button class="btn icon" id="zout" aria-label="Alejar">−</button>
+      <button class="btn icon" id="zfit" aria-label="Ver todo">⌂</button>
+    </div>
+    <div class="hint">Arrastra para moverte · rueda para zoom · pulsa un edificio</div>
+  </div>
+
+<style>
+.panel{background:var(--panel);border-inline-start:2px solid var(--line);overflow-y:auto;max-height:calc(100vh - 90px);padding:18px 20px 28px}
+@media(max-width:900px){.panel{border:0;border-top:2px solid var(--line);max-height:none}}
+.panel h2{font-size:28px;margin-bottom:2px}
+.panel h3{font-size:15px;margin:20px 0 8px;color:var(--mute)}
+.kicker{color:var(--mute);font-size:15px;margin:0}
+.badge{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:2px solid currentColor;margin:8px 6px 0 0}
+.b-nixos{color:var(--nix)}.b-external{color:var(--ext)}.b-planned{color:var(--plan)}
+.ip{font:500 22px/1.2 "IBM Plex Mono",monospace;margin:12px 0 2px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}dt{color:var(--mute)}dd{margin:0}
+.svc{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.svc .mono{color:var(--mute);font-size:13px;text-align:end}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:13px "IBM Plex Mono",monospace;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--nix) 16%,transparent)}
+.port{background:color-mix(in srgb,var(--sel) 24%,transparent)}
+.issues{margin:0;padding:0;list-style:none}.issues li{padding:8px 10px;margin-bottom:6px;border-radius:8px;background:color-mix(in srgb,var(--bad) 13%,transparent);font-size:15px}
+.notes{margin:0;padding-inline-start:18px;font-size:15px}
+.files a{display:block;font:14px "IBM Plex Mono",monospace;color:var(--nix);padding:4px 0}
+.inv button{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:start;cursor:pointer}
+.inv button:hover{background:color-mix(in srgb,var(--nix) 12%,transparent)}
+.inv .mono{font-size:13px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:2px;flex:none;margin-inline-end:8px;display:inline-block}
+.back{margin-bottom:12px}
+</style>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+
+<style>
+.foot{padding:14px clamp(16px,3vw,28px);border-top:2px solid var(--line);background:var(--panel);font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.foot details{flex-basis:100%}
+.foot summary{cursor:pointer;min-height:32px;color:var(--ink)}
+.foot pre{background:var(--bg);color:var(--ink);padding:12px;border-radius:8px;overflow-x:auto;font:13px/1.5 "IBM Plex Mono",monospace}
+</style>
+<footer class="foot">
+  <span id="rev"></span>
+  <span>IPs, puertos y servicios salen de las configs; sitio, hardware y nodos externos o planificados vienen de <code>infra-map/extra.json</code>. Sin telemetría en vivo todavía.</span>
+  <details>
+    <summary>Cómo regenerar el mapa desde el repo</summary>
+    <pre id="cmd">nix eval --impure --json --file infra-map/extract.nix > infra-map/nodes.json
+python3 infra-map/build.py   # escribe infra-map/index.html</pre>
+    <button class="btn" id="copy">Copiar</button>
+  </details>
+</footer>
+
+<script>
+{
+const INFRA = /*INFRA*/null/*END*/;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const sites = Object.fromEntries(INFRA.sites.map(s => [s.id, s]));
+const nodes = INFRA.nodes;
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+const KIND = {
+  server:{w:.46,d:.46,h:72,label:'Servidor'}, desktop:{w:.68,d:.58,h:42,label:'Sobremesa'},
+  laptop:{w:.66,d:.5,h:8,label:'Portátil'}, hypervisor:{w:.6,d:.56,h:92,label:'Hipervisor'},
+  gateway:{w:.5,d:.38,h:16,label:'Router'}, ap:{w:.38,d:.3,h:12,label:'Punto de acceso'},
+  firewall:{w:.7,d:.5,h:32,label:'Firewall'}, vps:{w:.6,d:.6,h:56,label:'VPS'}
+};
+const STATE = {nixos:'NixOS (en el repo)', external:'Externo', planned:'Planificado'};
+const TW = 64, TH = 32;
+
+/* ---------- state ---------- */
+let showPlan = true, query = '', sel = null, hover = null;
+const cam = {s:1, x:0, y:0};
+const cv = $('#map'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, hits = [], C = {};
+
+/* ---------- colours from CSS tokens ---------- */
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.append(probe);
+function readColors(){
+  for (const k of ['sea','wave','grass','grass2','earth','earth2','cloud','nix','ext','plan','cable','sync','ink','mute','panel','line','bad','sel']){
+    probe.style.color = `var(--${k})`;
+    C[k] = getComputedStyle(probe).color.match(/[\d.]+/g).slice(0,3).map(Number);
+  }
+}
+const rgb = (c, a = 1, f = 1) => `rgba(${c.map(v => Math.min(255, Math.round(v * f))).join(',')},${a})`;
+
+/* ---------- geometry ---------- */
+const iso = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z];
+function wpos(n){ const s = sites[n.site]; return [s.x + n.gx + .5, s.y + n.gy + .5, s.z]; }
+const visible = n => showPlan || n.state !== 'planned';
+function matches(n){
+  if (!query) return true;
+  const hay = [n.name, n.ip, n.role, n.hw, n.site, n.kind, ...n.services.map(s => s.name + ' ' + s.id), ...n.misc, ...n.secrets, ...n.open.tcp, ...n.open.udp].join(' ').toLowerCase();
+  return query.split(/\s+/).every(t => hay.includes(t));
+}
+function poly(pts, fill, stroke, dash){
+  ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke){ ctx.setLineDash(dash || []); ctx.strokeStyle = stroke; ctx.lineWidth = 1.5 / cam.s; ctx.stroke(); ctx.setLineDash([]); }
+}
+/* box with footprint [x0,x1]×[y0,y1], from z0 up h. Visible faces: top, +y (left), +x (right) */
+function box(x0, x1, y0, y1, z0, h, col, o = {}){
+  const a = o.alpha ?? 1, st = o.stroke, ds = o.dash;
+  poly([iso(x0,y1,z0), iso(x1,y1,z0), iso(x1,y1,z0+h), iso(x0,y1,z0+h)], rgb(col, a, .78), st, ds);
+  poly([iso(x1,y0,z0), iso(x1,y1,z0), iso(x1,y1,z0+h), iso(x1,y0,z0+h)], rgb(col, a, .6), st, ds);
+  poly([iso(x0,y0,z0+h), iso(x1,y0,z0+h), iso(x1,y1,z0+h), iso(x0,y1,z0+h)], rgb(col, a, 1.12), st, ds);
+}
+
+/* ---------- drawing ---------- */
+function drawSea(t){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = rgb(C.sea); ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = rgb(C.wave, .55); ctx.lineWidth = 2;
+  for (let i = 0; i < 46; i++){
+    const gx = (i * 97.3) % W, gy = (i * 53.7 + i * i * 3.1) % H, dx = Math.sin(t / 1400 + i) * 6;
+    ctx.beginPath(); ctx.moveTo(gx + dx, gy); ctx.lineTo(gx + dx + 14, gy); ctx.stroke();
+  }
+}
+function drawIsland(s, t){
+  const {x, y, w, h, z} = s, x1 = x + w, y1 = y + h;
+  const bob = z ? Math.sin(t / 1200) * 3 : 0, zz = z + bob;
+  if (z){ // cloud under a floating island
+    ctx.fillStyle = rgb(C.cloud, .95);
+    for (let i = 0; i <= w + h; i++){
+      const u = i / (w + h), [cx, cy] = iso(x + (x1 - x) * u, y1 - (y1 - y) * u + .2, zz - 26);
+      ctx.beginPath(); ctx.arc(cx + (i % 2) * 8, cy + 8, 26 + (i % 3) * 6, 0, 7); ctx.fill();
+    }
+  } else {
+    poly([iso(x,y1,-22), iso(x1,y1,-22), iso(x1,y1,0), iso(x,y1,0)], rgb(C.earth));
+    poly([iso(x1,y,-22), iso(x1,y1,-22), iso(x1,y1,0), iso(x1,y,0)], rgb(C.earth2));
+  }
+  poly([iso(x,y,zz), iso(x1,y,zz), iso(x1,y1,zz), iso(x,y1,zz)], rgb(z ? C.cloud : C.grass, 1, z ? .92 : 1));
+  ctx.strokeStyle = rgb(z ? C.line : C.grass2); ctx.lineWidth = 1 / cam.s;
+  ctx.beginPath();
+  for (let i = 1; i < w; i++){ const [a, b] = [iso(x + i, y, zz), iso(x + i, y1, zz)]; ctx.moveTo(...a); ctx.lineTo(...b); }
+  for (let j = 1; j < h; j++){ const [a, b] = [iso(x, y + j, zz), iso(x1, y + j, zz)]; ctx.moveTo(...a); ctx.lineTo(...b); }
+  ctx.stroke();
+}
+function drawPlate(s, t){
+  const bob = s.z ? Math.sin(t / 1200) * 3 : 0;
+  const [lx, ly] = iso(s.x + s.w, s.y + s.h, s.z + bob);
+  ctx.textAlign = 'center'; ctx.fillStyle = rgb(C.ink);
+  ctx.font = '700 22px Silkscreen, monospace'; ctx.fillText(s.name, lx, ly + 40);
+  ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.fillStyle = rgb(C.ink, .8); ctx.fillText(s.sub, lx, ly + 58);
+}
+function anchor(n, t){
+  const [x, y, z] = wpos(n), s = sites[n.site], bob = s.z ? Math.sin(t / 1200) * 3 : 0;
+  return iso(x, y, z + bob + KIND[n.kind].h * .6);
+}
+function drawLinks(t){
+  for (const l of INFRA.links){
+    const a = byId[l.a], b = byId[l.b];
+    if (!a || !b || !visible(a) || !visible(b)) continue;
+    const plan = l.kind === 'planned' || a.state === 'planned' || b.state === 'planned';
+    if (plan && !showPlan) continue;
+    const p0 = anchor(a, t), p2 = anchor(b, t), same = a.site === b.site;
+    const lift = same ? 30 : 140 + Math.hypot(p2[0] - p0[0], p2[1] - p0[1]) * .12;
+    const p1 = [(p0[0] + p2[0]) / 2, Math.min(p0[1], p2[1]) - lift];
+    const col = plan ? C.plan : l.kind === 'sync' ? C.sync : C.cable;
+    const dim = query && !(matches(a) && matches(b)) ? .2 : 1;
+    ctx.setLineDash(plan ? [8 / cam.s, 6 / cam.s] : l.kind === 'sync' ? [3 / cam.s, 4 / cam.s] : []);
+    ctx.strokeStyle = rgb(col, (plan ? .75 : .85) * dim); ctx.lineWidth = (plan ? 2 : 2.5) / cam.s;
+    ctx.beginPath(); ctx.moveTo(...p0); ctx.quadraticCurveTo(...p1, ...p2); ctx.stroke(); ctx.setLineDash([]);
+    const q = (u) => [(1-u)**2 * p0[0] + 2*(1-u)*u * p1[0] + u*u * p2[0], (1-u)**2 * p0[1] + 2*(1-u)*u * p1[1] + u*u * p2[1]];
+    if (l.label && (cam.s > .8 || query)){ const [mx, my] = q(.5); label(mx, my - 8, l.label, null, col, dim); }
+    if (!plan && !reduce){
+      for (let k = 0; k < 2; k++){
+        const u = ((t / (same ? 1600 : 2600)) + k / 2 + (l.a.length * .13)) % 1, [px, py] = q(u);
+        ctx.fillStyle = rgb(col, dim); ctx.fillRect(px - 3, py - 3, 6, 6);
+      }
+    }
+  }
+}
+function drawNode(n, t){
+  const k = KIND[n.kind], [cx, cy, z0] = wpos(n), s = sites[n.site];
+  const bob = s.z ? Math.sin(t / 1200) * 3 : 0, z = z0 + bob;
+  const x0 = cx - k.w / 2, x1 = cx + k.w / 2, y0 = cy - k.d / 2, y1 = cy + k.d / 2;
+  const plan = n.state === 'planned';
+  const col = plan ? C.plan : n.state === 'nixos' ? C.nix : C.ext;
+  const dim = matches(n) ? 1 : .18;
+  const o = plan ? {alpha: .28 * dim, stroke: rgb(C.plan, dim), dash: [5 / cam.s, 4 / cam.s]} : {alpha: dim};
+  if (n.id === sel || n.id === hover){ // ground ring
+    const p = reduce ? 0 : Math.sin(t / 250) * .06;
+    poly([iso(x0 - .14 - p, y0 - .14 - p, z), iso(x1 + .14 + p, y0 - .14 - p, z), iso(x1 + .14 + p, y1 + .14 + p, z), iso(x0 - .14 - p, y1 + .14 + p, z)], rgb(C.sel, n.id === sel ? .45 : .25), rgb(C.sel));
+  }
+  // shadow
+  poly([iso(x0 + .06, y0 + .1, z), iso(x1 + .14, y0 + .1, z), iso(x1 + .14, y1 + .14, z), iso(x0 + .06, y1 + .14, z)], 'rgba(0,0,0,.16)');
+  box(x0, x1, y0, y1, z, k.h, col, o);
+  const lit = (i) => reduce ? (i % 3 !== 1) : ((Math.floor(t / 600) + i * 7) % 5 !== 0);
+  if (!plan){
+    if (n.kind === 'server' || n.kind === 'hypervisor' || n.kind === 'vps'){ // rack LEDs on +x face
+      const rows = Math.floor(k.h / 12);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < 2; c++){
+        const yy = y0 + .1 + c * (k.d - .2) / 2, zz = z + 8 + r * 12;
+        poly([iso(x1, yy, zz), iso(x1, yy + .12, zz), iso(x1, yy + .12, zz + 4), iso(x1, yy, zz + 4)], rgb(lit(r * 2 + c) ? C.sync : C.cable, dim * (lit(r * 2 + c) ? 1 : .35)));
+      }
+    }
+    if (n.kind === 'desktop'){ // RGB strip + front panel
+      const hue = reduce ? 200 : (t / 20) % 360;
+      ctx.strokeStyle = `hsla(${hue},90%,60%,${dim})`; ctx.lineWidth = 3 / cam.s;
+      ctx.beginPath(); ctx.moveTo(...iso(x1, y0 + .05, z + k.h - 6)); ctx.lineTo(...iso(x1, y1 - .05, z + k.h - 6)); ctx.stroke();
+    }
+  }
+  if (n.kind === 'laptop') box(x0, x1, y0, y0 + .06, z + k.h, 28, col, o);
+  if (n.kind === 'firewall') for (let i = 0; i < 3; i++){ const xa = x0 + .05 + i * (k.w - .1) / 2.5; box(xa, xa + .14, y1 - .14, y1, z + k.h, 9, col, o); }
+  if (n.kind === 'gateway' || n.kind === 'ap'){
+    const ants = n.kind === 'gateway' ? [x0 + .1, x1 - .1] : [cx];
+    ctx.strokeStyle = rgb(C.cable, dim); ctx.lineWidth = 2 / cam.s;
+    for (const ax of ants){ const [a, b] = iso(ax, y0 + .05, z + k.h), top = b - 22; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a, top); ctx.stroke();
+      if (!plan && !reduce){ const r = (t / 30) % 18; ctx.strokeStyle = rgb(col, (1 - r / 18) * dim); ctx.beginPath(); ctx.arc(a, top, r, 0, 7); ctx.stroke(); ctx.strokeStyle = rgb(C.cable, dim); } }
+  }
+  // hit box in world-screen coords
+  const pts = [iso(x0, y0, z), iso(x1, y1, z), iso(x0, y1, z), iso(x1, y0, z), iso(x0, y0, z + k.h + 30)];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  hits.push({id: n.id, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)});
+  const [lx, ly] = iso(cx - k.w / 2, cy - k.d / 2, z + k.h + (n.kind === 'laptop' ? 34 : 6));
+  n._lab = [lx, ly - 8, dim];
+}
+function label(x, y, a, b, col, dim = 1){
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 / cam.s, 1 / cam.s);
+  ctx.font = '700 13px Silkscreen, monospace'; const w1 = ctx.measureText(a).width;
+  let w2 = 0; if (b){ ctx.font = '12px "IBM Plex Mono", monospace'; w2 = ctx.measureText(b).width; }
+  const w = Math.max(w1, w2) + 14, h = b ? 36 : 21;
+  ctx.globalAlpha = dim; ctx.fillStyle = rgb(C.panel, .94); ctx.strokeStyle = rgb(col);
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-w / 2, -h, w, h, 6); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = rgb(C.ink);
+  ctx.font = '700 13px Silkscreen, monospace'; ctx.fillText(a, 0, -h + 15);
+  if (b){ ctx.font = '12px "IBM Plex Mono", monospace'; ctx.fillStyle = rgb(C.mute); ctx.fillText(b, 0, -h + 30); }
+  ctx.restore();
+}
+function draw(t = performance.now()){
+  drawSea(t);
+  ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.x, dpr * cam.y);
+  [...INFRA.sites].sort((a, b) => a.z - b.z || (a.x + a.y) - (b.x + b.y)).forEach(s => drawIsland(s, t));
+  hits = [];
+  const vis = nodes.filter(visible).sort((a, b) => { const p = wpos(a), q = wpos(b); return (p[2] - q[2]) || (p[0] + p[1]) - (q[0] + q[1]); });
+  vis.forEach(n => drawNode(n, t));
+  drawLinks(t);
+  INFRA.sites.forEach(s => drawPlate(s, t));
+  for (const n of vis){
+    const [x, y, dim] = n._lab, show = cam.s > .7 || n.id === sel || n.id === hover;
+    const col = n.state === 'planned' ? C.plan : n.state === 'nixos' ? C.nix : C.ext;
+    label(x, y, n.name, show ? n.ip : null, n.id === sel ? C.sel : col, dim);
+  }
+}
+let raf = 0;
+function loop(t){ draw(t); raf = requestAnimationFrame(loop); }
+function redraw(){ if (reduce) draw(); }
+
+/* ---------- camera ---------- */
+function bounds(list){
+  let a = [1e9, 1e9, -1e9, -1e9];
+  for (const s of list){ for (const [x, y] of [[s.x, s.y], [s.x + s.w, s.y], [s.x, s.y + s.h], [s.x + s.w, s.y + s.h]]){
+    const [px, py] = iso(x, y, s.z); a = [Math.min(a[0], px), Math.min(a[1], py - 110), Math.max(a[2], px), Math.max(a[3], py + 70)]; } }
+  return a;
+}
+function fit(list = INFRA.sites){
+  const [x0, y0, x1, y1] = bounds(list), pad = 30, side = 80, top = 70;
+  cam.s = Math.max(.2, Math.min(1.8, Math.min((W - side * 2) / (x1 - x0), (H - pad - top) / (y1 - y0))));
+  cam.x = W / 2 - (x0 + x1) / 2 * cam.s; cam.y = top + (H - top - pad) / 2 - (y0 + y1) / 2 * cam.s;
+  redraw();
+}
+function zoomAt(f, px = W / 2, py = H / 2){
+  const s = Math.max(.3, Math.min(3, cam.s * f)); f = s / cam.s;
+  cam.x = px - (px - cam.x) * f; cam.y = py - (py - cam.y) * f; cam.s = s; redraw();
+}
+function resize(){
+  const r = cv.getBoundingClientRect(); dpr = devicePixelRatio || 1;
+  const first = !W; W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  if (first) fit(); else redraw();
+}
+const ro = new ResizeObserver(resize); ro.observe(cv);
+
+/* ---------- input ---------- */
+const ptrs = new Map(); let moved = 0, pinch = 0;
+const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function hitAt(px, py){
+  const wx = (px - cam.x) / cam.s, wy = (py - cam.y) / cam.s;
+  for (let i = hits.length - 1; i >= 0; i--){ const h = hits[i]; if (wx >= h.x0 && wx <= h.x1 && wy >= h.y0 && wy <= h.y1) return h.id; }
+  return null;
+}
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, local(e)); moved = 0; if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+cv.addEventListener('pointermove', e => {
+  const p = local(e);
+  if (!ptrs.has(e.pointerId)){ const h = hitAt(...p); if (h !== hover){ hover = h; cv.classList.toggle('hot', !!h); redraw(); } return; }
+  const last = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; moved += 10; return; }
+  const dx = p[0] - last[0], dy = p[1] - last[1]; moved += Math.abs(dx) + Math.abs(dy);
+  if (moved > 4){ cv.classList.add('drag'); cam.x += dx; cam.y += dy; redraw(); }
+});
+const up = e => {
+  if (ptrs.has(e.pointerId) && ptrs.size === 1 && moved <= 4){ const h = hitAt(...local(e)); select(h); }
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; cv.classList.remove('drag');
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); });
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0015), ...local(e)); }, {passive: false});
+$('#zin').onclick = () => zoomAt(1.25); $('#zout').onclick = () => zoomAt(.8); $('#zfit').onclick = () => fit();
+$('#tplan').onclick = e => { showPlan = !showPlan; e.currentTarget.setAttribute('aria-pressed', showPlan); if (!showPlan && byId[sel]?.state === 'planned') select(null); else { redraw(); renderPanel(); } };
+$('#q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); redraw(); if (!sel) renderPanel(); });
+$('#sitebtns').innerHTML = INFRA.sites.map(s => `<button class="btn" data-site="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+$('#sitebtns').addEventListener('click', e => { const b = e.target.closest('[data-site]'); if (b) fit([sites[b.dataset.site]]); });
+
+/* ---------- panel ---------- */
+function select(id){
+  sel = id && byId[id] ? id : null;
+  if ((location.hash.slice(1) || null) !== sel) history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search);
+  renderPanel(); redraw();
+}
+const colOf = n => rgb(n.state === 'planned' ? C.plan : n.state === 'nixos' ? C.nix : C.ext);
+function inventory(){
+  const list = nodes.filter(n => visible(n) && matches(n));
+  const issues = nodes.flatMap(n => n.issues.map(i => [n, i]));
+  return `<h2>Inventario</h2><p class="kicker">${list.length} nodos${query ? ' coinciden con la búsqueda' : ''}. Pulsa uno en el mapa o en la lista.</p>` +
+    INFRA.sites.map(s => {
+      const ns = list.filter(n => n.site === s.id); if (!ns.length) return '';
+      return `<h3>${esc(s.name)} · ${esc(s.sub)}</h3><div class="inv">` + ns.map(n =>
+        `<button data-id="${esc(n.id)}"><span><span class="dot" style="background:${colOf(n)}"></span>${esc(n.name)}</span><span class="mono">${esc(n.ip)}</span></button>`).join('') + '</div>';
+    }).join('') +
+    (issues.length ? `<h3>Problemas conocidos (${issues.length})</h3><ul class="issues">${issues.map(([n, i]) => `<li><b>${esc(n.name)}</b>: ${esc(i)}</li>`).join('')}</ul>` : '');
+}
+function detail(n){
+  const k = KIND[n.kind], s = sites[n.site], gh = `${INFRA.repo}/blob/${INFRA.branch}/`;
+  const rows = [['Sitio', s.name], ['Tipo', k.label], ['Red', n.net], ['Interfaz', n.iface], ['Gateway', n.gateway], ['DNS', n.dns?.join(', ')], ['Hardware', n.hw], ['stateVersion', n.stateVersion], ['Estado', n.status]]
+    .filter(r => r[1]).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  const ports = [...n.open.tcp.map(p => p + '/tcp'), ...n.open.udp.map(p => p + '/udp')];
+  const peers = INFRA.links.filter(l => l.a === n.id || l.b === n.id).map(l => byId[l.a === n.id ? l.b : l.a]).filter(Boolean);
+  const chips = (arr, cls = 'chip') => `<div class="chips">${arr.map(x => `<span class="${cls}">${esc(x)}</span>`).join('')}</div>`;
+  return `<button class="btn back" id="back">← Inventario</button>
+  <h2>${esc(n.name)}</h2><p class="kicker">${esc(n.role)}</p>
+  <span class="badge b-${esc(n.state)}">${esc(STATE[n.state])}</span>${n.issues.length ? `<span class="badge" style="color:var(--bad)">${n.issues.length} problema${n.issues.length > 1 ? 's' : ''}</span>` : ''}
+  <p class="ip">${esc(n.ip)}</p>
+  <dl>${rows}</dl>
+  ${n.services.length ? `<h3>Servicios</h3>${n.services.map(v => `<div class="svc"><span>${esc(v.name)}</span><span class="mono">${esc(v.ports)}</span></div>`).join('')}` : ''}
+  ${n.state === 'nixos' ? `<h3>Puertos abiertos en el firewall</h3>${ports.length ? chips(ports, 'chip port') : '<p class="kicker">Ninguno</p>'}` : ''}
+  ${n.notes.length ? `<h3>Notas</h3><ul class="notes">${n.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  ${n.misc.length ? `<h3>Módulos misc.* activos</h3>${chips(n.misc)}` : ''}
+  ${n.virt.length || n.desktop.length ? `<h3>Virtualización y escritorio</h3>${chips([...n.virt, ...n.desktop])}` : ''}
+  ${n.secrets.length ? `<h3>Secretos (agenix)</h3>${chips(n.secrets)}` : ''}
+  ${n.issues.length ? `<h3>Problemas conocidos</h3><ul class="issues">${n.issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  ${peers.length ? `<h3>Conectado con</h3><div class="inv">${peers.map(p => `<button data-id="${esc(p.id)}"><span><span class="dot" style="background:${colOf(p)}"></span>${esc(p.name)}</span><span class="mono">${esc(p.ip)}</span></button>`).join('')}</div>` : ''}
+  ${n.files.length ? `<h3>En el repo</h3><div class="files">${n.files.map(f => `<a href="${esc(gh + f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join('')}</div>` : ''}`;
+}
+function renderPanel(){ $('#panel').innerHTML = sel ? detail(byId[sel]) : inventory(); }
+$('#panel').addEventListener('click', e => {
+  if (e.target.closest('#back')) return select(null);
+  const b = e.target.closest('[data-id]'); if (!b) return;
+  select(b.dataset.id);
+  const n = byId[b.dataset.id], [x, y, z] = wpos(n), [px, py] = iso(x, y, z);
+  cam.x = W / 2 - px * cam.s; cam.y = H / 2 - py * cam.s + 40; redraw();
+});
+addEventListener('hashchange', () => select(location.hash.slice(1)));
+addEventListener('keydown', e => { if (e.key === 'Escape' && sel) select(null); });
+
+/* ---------- stats & footer ---------- */
+const count = st => nodes.filter(n => n.state === st).length;
+const stats = [
+  ['NixOS', count('nixos')], ['externos', count('external')], ['planificados', count('planned'), 'plan'],
+  ['servicios', nodes.reduce((a, n) => a + n.services.length, 0)],
+  ['puertos abiertos', nodes.reduce((a, n) => a + n.open.tcp.length + n.open.udp.length, 0)],
+  ['problemas', nodes.reduce((a, n) => a + n.issues.length, 0), 'bad']];
+$('#stats').innerHTML = stats.map(([l, v, c]) => `<div class="stat ${c || ''}"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+$('#rev').textContent = INFRA.rev ? `Commit ${INFRA.rev} · rama ${INFRA.branch}` : '';
+$('#repolink').href = INFRA.repo;
+$('#copy').onclick = async e => { try { await navigator.clipboard.writeText($('#cmd').textContent); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'Selecciona y copia'; } };
+
+/* ---------- theme & start ---------- */
+const retheme = () => { readColors(); renderPanel(); redraw(); };
+new MutationObserver(retheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+readColors();
+sel = byId[location.hash.slice(1)] ? location.hash.slice(1) : null;
+renderPanel();
+resize();
+if (!reduce) raf = requestAnimationFrame(loop);
+document.fonts?.ready.then(redraw);
+document.addEventListener('visibilitychange', () => { if (reduce) return; cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>

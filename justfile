@@ -102,6 +102,12 @@ tbk-build:
       > /dev/null
     tbk-mini-flash | awk '/Firmware:/ { print $2 }'
 
+# Regenera el mapa de infra (infra-map/index.html) desde las configs
+map:
+    nix eval --impure --json --file infra-map/extract.nix > infra-map/nodes.json.tmp
+    mv infra-map/nodes.json.tmp infra-map/nodes.json
+    nix run nixpkgs#python3 -- infra-map/build.py
+
 # Flashea una mitad del TBK Mini.
 # 1. Pon la mitad en bootloader (combo QK_BOOT o doble-tap reset físico)
 # 2. Corre este comando; espera hasta 30s al volumen RPI-RP2, monta, copia y sync.
