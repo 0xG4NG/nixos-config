@@ -27,12 +27,12 @@ install host target:
     nixos-anywhere --flake .#{{host}} {{target}}
 
 # Aplicar configuración en un host remoto ya instalado (requiere SSH, con log)
-# Uso: just deploy router 192.168.1.100
+# Uso: just deploy toledo 192.168.1.101
 deploy host target=host:
     @just _run deploy {{host}} nixos-rebuild switch --flake .#{{host}} --target-host g4ng@{{target}} --sudo --ask-sudo-password
 
 # Activar en remoto SIN hacerlo permanente: si se pierde el acceso, reiniciar vuelve a la generación anterior
-# Uso: just deploy-test router 192.168.1.100
+# Uso: just deploy-test toledo 192.168.1.101
 deploy-test host target=host:
     @just _run deploy-test {{host}} nixos-rebuild test --flake .#{{host}} --target-host g4ng@{{target}} --sudo --ask-sudo-password
 

@@ -1,6 +1,6 @@
 # nixos-config
 
-Configuración de NixOS para mis máquinas (sobremesa, portátil y un nodo de homelab), gestionada con **flakes**, **home-manager** y **agenix**.
+Configuración de NixOS para mis máquinas (sobremesa y portátil), gestionada con **flakes**, **home-manager** y **agenix**.
 
 **Filosofía: lo mínimo declarado.** Nix se encarga del sistema: hardware, paquetes, servicios, usuario, red y CLI. El escritorio es **KDE Plasma 6** con su configuración por defecto, y temas, fuentes, fondo, atajos y ajustes de las apps se cambian desde la interfaz gráfica.
 
@@ -14,8 +14,6 @@ Configuración de NixOS para mis máquinas (sobremesa, portátil y un nodo de ho
 |------|-----|----------|------------|
 | [`toledo`](docs/hosts.md#toledo) | Sobremesa | AMD Ryzen 9 7950X · Radeon RX 9070 XT | KDE Plasma 6 |
 | [`laptop`](docs/hosts.md#laptop) | Portátil | Intel UHD + NVIDIA RTX 3060 (PRIME offload) · LUKS + btrfs | KDE Plasma 6 |
-| [`router`](docs/hosts.md#router) | Homelab headless | NVMe, IP estática `192.168.1.100` | — (solo SSH) |
-
 ## Stack
 
 | Input | Uso |
@@ -32,7 +30,7 @@ Configuración de NixOS para mis máquinas (sobremesa, portátil y un nodo de ho
 nix develop        # just, nh, agenix, age, deadnix, nixfmt, nixos-anywhere
 just switch        # aplica la configuración del host actual (nh os switch)
 just diff          # build + diff de paquetes, sin aplicar
-just deploy router 192.168.1.100
+just deploy toledo 192.168.1.101
 ```
 
 ## Estructura
@@ -45,7 +43,7 @@ nixos-config/
 ├── secrets/           # *.age cifrados
 ├── hosts/
 │   ├── _common/       # Base de todos los hosts
-│   ├── toledo/  laptop/  router/
+│   ├── toledo/  laptop/
 ├── modules/
 │   ├── hardware/      # firmware TBK Mini
 │   ├── network/       # Perfiles de red por host

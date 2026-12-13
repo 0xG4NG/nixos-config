@@ -60,12 +60,12 @@ Con [nixos-anywhere](https://github.com/nix-community/nixos-anywhere) desde una 
 
 1. Arranca el destino con un ISO de NixOS (o cualquier Linux con SSH y kexec) y habilita acceso SSH como root.
 2. Revisa el dispositivo en `hosts/<host>/disk.nix` (`lsblk` en el destino).
-3. Para hosts sin `hardware-configuration.nix` real (p. ej. `router`):
+3. Para hosts sin `hardware-configuration.nix` real:
 
    ```bash
-   nixos-anywhere --flake .#router \
-     --generate-hardware-config nixos-generate-config ./hosts/router/hardware-configuration.nix \
-     root@192.168.1.100
+   nixos-anywhere --flake .#<host> \
+     --generate-hardware-config nixos-generate-config ./hosts/<host>/hardware-configuration.nix \
+     root@<ip>
    ```
 
 4. Para discos cifrados (`laptop`), pasa la contraseña de LUKS:
@@ -81,7 +81,7 @@ Con [nixos-anywhere](https://github.com/nix-community/nixos-anywhere) desde una 
 ## Despliegue remoto
 
 ```bash
-just deploy router 192.168.1.100
+just deploy toledo 192.168.1.101
 ```
 
 - Conecta como `g4ng` y eleva con sudo **pidiendo contraseña** (no hay sudo sin contraseña).

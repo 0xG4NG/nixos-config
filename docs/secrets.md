@@ -18,7 +18,7 @@ Los secretos se guardan cifrados con [age](https://age-encryption.org) en `secre
 | `admin` | age (`age1…`) | Clave personal de administración. En una máquina, en `/etc/age/keys.txt` (primer `age.identityPaths` de `_common`) o donde la use la CLI (`~/.config/age/keys.txt`, o pasarla con `-i`) |
 | `laptop` | ssh-ed25519 | Clave de host `/etc/ssh/ssh_host_ed25519_key` del portátil |
 
-`toledo` y `router` todavía no tienen su clave de host registrada (aparecen comentadas). Hasta entonces solo pueden descifrar si tienen la clave `admin` en `/etc/age/keys.txt`.
+`toledo` todavía no tiene su clave de host registrada (aparece comentada). Hasta entonces solo pueden descifrar si tienen la clave `admin` en `/etc/age/keys.txt`.
 
 En cada host, agenix prueba las identidades de `age.identityPaths`:
 

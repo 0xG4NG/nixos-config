@@ -135,7 +135,6 @@ Convenciones:
 |------|------|-----------|
 | `toledo` | NetworkManager + perfil estático `static-eth` | `192.168.1.101/24` |
 | `laptop` | NetworkManager (DHCP) | — |
-| `router` | `networking.interfaces` estática en `eno1` | `192.168.1.100/24` |
 
 Comunes: gateway `192.168.1.1`, DNS de Google (`8.8.8.8`, `8.8.4.4`), firewall activo, `timesyncd`. Además genera `networking.hosts` para que cada host con IP fija se resuelva como `<host>` y `<host>.lan` desde cualquier máquina.
 

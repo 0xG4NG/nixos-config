@@ -3,26 +3,17 @@
 let
   dns = [ "8.8.8.8" "8.8.4.4" ];
 
+  # Todos los hosts usan NetworkManager. Con `address`, se crea un perfil
+  # ethernet con IP fija; sin él, DHCP.
   profiles = {
     toledo = {
-      type    = "networkmanager";
       address = "192.168.1.101";
       gateway = "192.168.1.1";
     };
-    laptop = {
-      type = "networkmanager";
-    };
-    router = {
-      type    = "static";
-      address = "192.168.1.100";
-      iface   = "eno1";
-      prefix  = 24;
-      gateway = "192.168.1.1";
-    };
+    laptop = { };
   };
 
   p       = profiles.${hostName};
-  isNM    = p.type == "networkmanager";
   hasAddr = p ? address;
 
   hostsMap = lib.mapAttrs'
@@ -35,11 +26,10 @@ in
   networking.firewall.enable = true;
   services.timesyncd.enable  = true;
 
-  networking.networkmanager = lib.mkIf isNM {
+  networking.networkmanager = {
     enable            = true;
     insertNameservers = dns;
 
-    # IP estática via NM si el perfil define address
     ensureProfiles.profiles = lib.mkIf hasAddr {
       "static-eth" = {
         connection = { id = "static-eth"; type = "ethernet"; };
@@ -53,14 +43,4 @@ in
       };
     };
   };
-
-  networking.useDHCP        = lib.mkIf (!isNM) false;
-  networking.interfaces     = lib.mkIf (!isNM) {
-    ${p.iface} = {
-      useDHCP = false;
-      ipv4.addresses = [{ address = p.address; prefixLength = p.prefix; }];
-    };
-  };
-  networking.defaultGateway = lib.mkIf (!isNM) p.gateway;
-  networking.nameservers    = lib.mkIf (!isNM) dns;
 }

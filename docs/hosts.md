@@ -91,21 +91,6 @@ KDE Plasma 6 + SDDM + Flatpak (`misc.desktop`). Dolphin, Ark y udisks2 vienen co
 
 ---
 
-## router
-
-Nodo headless del homelab (antes `xeon`/`servidor`). Estado WIP.
-
-- `hardware-configuration.nix` es un placeholder vacío: se debe generar en la primera instalación (`nixos-anywhere --generate-hardware-config nixos-generate-config ./hosts/router/hardware-configuration.nix`).
-- [`disk.nix`](../hosts/router/disk.nix): ESP 1 G + raíz ext4 en `/dev/nvme0n1`, gestionado por disko.
-- Red estática en `eno1` → `192.168.1.100/24` sin NetworkManager.
-- OpenSSH con `PasswordAuthentication = false`, `PermitRootLogin = "prohibit-password"` y puerto 22 abierto.
-- Solo `misc.locale-es` y `misc.boot-systemd` (timeout 3 s). Sin audio, bluetooth ni escritorio.
-- Home-manager solo con `dots/common.nix`.
-
-`stateVersion = "25.11"`.
-
----
-
 ## Añadir un host nuevo
 
 1. **Crear la carpeta** `hosts/<nombre>/` con al menos `default.nix`. Plantilla mínima:
@@ -133,7 +118,7 @@ Nodo headless del homelab (antes `xeon`/`servidor`). Estado WIP.
    }
    ```
 
-2. **Perfil de red**: añadir una entrada en `profiles` de [`modules/network/default.nix`](../modules/network/default.nix) (`type = "networkmanager"` o `"static"` con `address`, `iface`, `prefix`, `gateway`).
+2. **Perfil de red**: añadir una entrada en `profiles` de [`modules/network/default.nix`](../modules/network/default.nix) (vacía `{ }` para DHCP, o con `address` y `gateway` para IP fija vía NetworkManager).
 3. **Disco**: escribir `disk.nix` para disko (revisa el dispositivo con `lsblk`).
 4. **Secretos**: obtener la clave pública SSH del host (`ssh-keyscan <ip>` o `/etc/ssh/ssh_host_ed25519_key.pub`), añadirla en [`secrets.nix`](../secrets.nix) a los secretos que necesite y recifrar con `agenix -r`. Ver [secrets.md](secrets.md).
 5. **Instalar**: `just install <nombre> root@<ip>` (ver [workflow.md](workflow.md#instalación-desde-cero)).
